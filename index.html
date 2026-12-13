@@ -131,6 +131,15 @@
           .filter(function (resource) { return resource && resource.resourceType === "Observation"; });
       }).catch(function () { return []; }));
 
+      // This patient-scoped fallback retrieves vital sign Observations when a server's code search omits panel resources.
+      var vitalsQuery = "Observation?patient=" + encodeURIComponent(patientId)
+        + "&category=vital-signs&_count=100";
+      searches.push(client.request(vitalsQuery).then(function (bundle) {
+        return ((bundle && bundle.entry) || [])
+          .map(function (entry) { return entry.resource; })
+          .filter(function (resource) { return resource && resource.resourceType === "Observation"; });
+      }).catch(function () { return []; }));
+
       return Promise.all(searches).then(function (groups) {
         var byId = {};
         groups.forEach(function (group) {
