@@ -111,7 +111,7 @@
     // This requests only the listed LOINC observations for the authorized patient id; the student should see four result rows or a clear empty/error message.
     function loadObservations(client, patientId) {
       // Separate code searches avoid servers that do not handle comma-separated code choices consistently.
-      return Promise.all(observationCodes.map(function (code) {
+      var searches = observationCodes.map(function (code) {
         var query = "Observation?patient=" + encodeURIComponent(patientId)
           + "&code=" + encodeURIComponent(code)
           + "&_count=100";
@@ -120,7 +120,18 @@
             .map(function (entry) { return entry.resource; })
             .filter(function (resource) { return resource && resource.resourceType === "Observation"; });
         });
-      })).then(function (groups) {
+      });
+      // component-code searches Observation.component.code, which is where blood pressure panels store systolic and diastolic values.
+      var componentQuery = "Observation?patient=" + encodeURIComponent(patientId)
+        + "&component-code=" + encodeURIComponent("8480-6,8462-4")
+        + "&_count=100";
+      searches.push(client.request(componentQuery).then(function (bundle) {
+        return ((bundle && bundle.entry) || [])
+          .map(function (entry) { return entry.resource; })
+          .filter(function (resource) { return resource && resource.resourceType === "Observation"; });
+      }).catch(function () { return []; }));
+
+      return Promise.all(searches).then(function (groups) {
         var byId = {};
         groups.forEach(function (group) {
           group.forEach(function (resource) {
