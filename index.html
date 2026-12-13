@@ -84,6 +84,8 @@
   </main>
 
   <script>
+    var params = new URLSearchParams(location.search);
+    var cameBackFromAuth = params.has("code") || params.has("error") || params.has("state");
     var observationCodes = ["8302-2", "85354-9", "8480-6", "8462-4", "2085-9", "13457-7"];
     var patientRecord = null;
 
@@ -97,7 +99,7 @@
         return loadObservations(client, client.patient.id);
       });
     }).catch(function (error) {
-      showPageError(error);
+      if (cameBackFromAuth) showPageError(error);
     });
 
     document.getElementById("sign-out").addEventListener("click", function (event) {
@@ -161,7 +163,7 @@
     }
 
     // This reads each quantity's value and unit and its Observation date; the student should see a number with its unit and date when available.
-    function setResult(elementId, result, unused) {
+    function setResult(elementId, result) {
       var element = document.getElementById(elementId);
       element.textContent = result && result.quantity && result.quantity.value != null
         ? quantityText(result.quantity)
